@@ -1,0 +1,74 @@
+@page "/products"
+@using Day35Demo.Models
+@using Day35Demo.Services
+@inject CheckoutService CheckoutSvc
+@inject CartService CartSvc
+
+<PageTitle>Products</PageTitle>
+<h2>Product Catalog</h2>
+<p>Browse products and add items to your cart.</p>
+
+@if (_addedMessage is not null)
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        @_addedMessage
+        <button type="button" class="btn-close" @onclick="() => _addedMessage = null"></button>
+    </div>
+}
+
+@if (_products.Any())
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Price</th>
+                <th>In Stock</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in _products)
+            {
+                <tr class="@(p.StockQuantity <= 5 ? "table-warning" : "")">
+                    <td>@p.Name</td>
+                    <td>@p.Price.ToString("C")</td>
+                    <td>@p.StockQuantity</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary"
+                                @onclick="() => AddToCart(p)"
+                                disabled="@(p.StockQuantity == 0)">
+                            Add to Cart
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>Loading products...</p>
+}
+
+<p class="mt-3">
+    <a href="/cart" class="btn btn-outline-secondary">
+        View Cart (@CartSvc.GetItems().Count items)
+    </a>
+</p>
+
+@code {
+    private List<Product> _products = [];
+    private string? _addedMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _products = await CheckoutSvc.GetProductsAsync();
+    }
+
+    private void AddToCart(Product product)
+    {
+        CartSvc.AddItem(product.Id, product.Name, product.Price);
+        _addedMessage = $"Added \"{product.Name}\" to cart.";
+    }
+}
